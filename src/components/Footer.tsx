@@ -8,6 +8,7 @@ import BurnDivider from "./BurnDivider";
 const QUICK_LINKS = [
   { label: "Shop", href: "/shop" },
   { label: "Men", href: "/collections/men" },
+  { label: "About", href: "/about" },
   { label: "Contact Us", href: "/contact" },
 ];
 
