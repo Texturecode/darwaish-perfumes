@@ -82,7 +82,7 @@ export default function AdminDashboard() {
       }));
 
       setSlider((prev) => [...prev, ...nextSlides.filter(
-        (nextSlide) => !prev.some((existing) => existing.src === nextSlide.src)
+        (nextSlide: any) => !prev.some((existing) => existing.src === nextSlide.src)
       )]);
       setSliderMessage("Slider image saved successfully.");
       event.target.value = "";
