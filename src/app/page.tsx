@@ -45,7 +45,7 @@ export default function Home() {
       <Hero />
       <ProductCarousel
         eyebrow="The Collection"
-        title="Signature Series"
+        // title="Signature Series"
         products={products?.signatureSeries}
         viewAllHref="/shop"
       />

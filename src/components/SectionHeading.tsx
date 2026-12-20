@@ -2,7 +2,7 @@ import BurnDivider from "./BurnDivider";
 
 type SectionHeadingProps = {
   eyebrow?: string;
-  title: string;
+  title?: string;
   align?: "left" | "center";
   light?: boolean; // true when section sits on an ivory background
 };
@@ -19,9 +19,8 @@ export default function SectionHeading({
     <div className={`flex flex-col gap-4 ${alignment}`}>
       {eyebrow && <span className="eyebrow">{eyebrow}</span>}
       <h2
-        className={`font-display text-3xl sm:text-4xl md:text-5xl ${
-          light ? "text-ink" : "text-ivory"
-        }`}
+        className={`font-display text-3xl sm:text-4xl md:text-5xl ${light ? "text-ink" : "text-ivory"
+          }`}
       >
         {title}
       </h2>

@@ -8,7 +8,7 @@ import { Product } from "../types";
 
 type ProductCarouselProps = {
   eyebrow?: string;
-  title: string;
+  title?: string;
   products: Product[];
   viewAllHref?: string;
 };
