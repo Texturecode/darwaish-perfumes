@@ -1,6 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { getPakistanDateString } from "@/utils/date";
+
+interface DashboardOrder {
+  _id: string;
+  orderNumber: string;
+  total: number;
+  status: string;
+  paymentStatus: string;
+  createdAt: string;
+  customer?: {
+    name?: string;
+  } | null;
+  shippingAddress: {
+    fullName: string;
+  };
+}
+
+interface OrderPagination {
+  total: number;
+  page: number;
+  pages: number;
+}
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
@@ -13,6 +36,22 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [savingSlider, setSavingSlider] = useState(false);
   const [sliderMessage, setSliderMessage] = useState<string | null>(null);
+  const [today, setToday] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [orders, setOrders] = useState<DashboardOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [ordersPagination, setOrdersPagination] = useState<OrderPagination>({
+    total: 0,
+    page: 1,
+    pages: 0,
+  });
+
+  useEffect(() => {
+    const currentDate = getPakistanDateString();
+    setToday(currentDate);
+    setSelectedDate(currentDate);
+  }, []);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -52,6 +91,46 @@ export default function AdminDashboard() {
 
     fetchStats();
   }, []);
+
+  useEffect(() => {
+    if (!selectedDate) return;
+
+    const controller = new AbortController();
+    const fetchOrders = async () => {
+      setOrdersLoading(true);
+      setOrdersError(null);
+      setOrders([]);
+      try {
+        const params = new URLSearchParams({
+          date: selectedDate,
+          page: String(ordersPagination.page),
+          limit: "20",
+        });
+        const response = await fetch(`/api/orders?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.error || "Failed to fetch orders");
+        }
+
+        setOrders(data.data);
+        setOrdersPagination(data.pagination);
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        console.error("Failed to fetch dashboard orders:", error);
+        setOrdersError("Failed to fetch orders for this date.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setOrdersLoading(false);
+        }
+      }
+    };
+
+    fetchOrders();
+    return () => controller.abort();
+  }, [selectedDate, ordersPagination.page]);
 
   const handleSliderUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -176,6 +255,152 @@ export default function AdminDashboard() {
           </p>
         </div>
       </div>
+
+      <section className="bg-smoke/20 border border-smoke/40 rounded p-6 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+          <div>
+            <h2 className="font-display text-xl text-ivory">Orders by date</h2>
+            {selectedDate && (
+              <p className="text-sm text-smoke-light mt-1">
+                {ordersPagination.total} order
+                {ordersPagination.total === 1 ? "" : "s"}
+                {selectedDate === today ? " today" : ` on ${selectedDate}`}
+              </p>
+            )}
+          </div>
+          <label className="flex flex-col gap-2 text-sm text-smoke-light">
+            Select date
+            <input
+              type="date"
+              value={selectedDate}
+              max={today}
+              onChange={(event) => {
+                if (!event.target.value) return;
+                setSelectedDate(event.target.value);
+                setOrdersPagination({ total: 0, page: 1, pages: 0 });
+              }}
+              className="bg-ink-soft border border-brass/30 rounded px-3 py-2 text-ivory focus:outline-none focus:border-brass"
+            />
+          </label>
+        </div>
+
+        {ordersError && (
+          <div
+            role="alert"
+            className="p-4 bg-red-900/20 border border-red-500/50 rounded text-red-300 mb-4"
+          >
+            {ordersError}
+          </div>
+        )}
+
+        {ordersError ? null : ordersLoading ? (
+          <p className="text-smoke-light">Loading orders...</p>
+        ) : orders.length === 0 ? (
+          <p className="py-8 text-center text-smoke-light">
+            No orders found for this date.
+          </p>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="border-b border-smoke/40">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-ivory">
+                      Order #
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-ivory">
+                      Customer
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-ivory">
+                      Total
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-ivory">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-ivory">
+                      Time
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((order) => (
+                    <tr
+                      key={order._id}
+                      className="border-b border-smoke/20 hover:bg-smoke/10"
+                    >
+                      <td className="px-4 py-3">
+                        <Link
+                          href={`/admin/orders/${order._id}`}
+                          className="text-brass hover:text-brass-light transition-colors"
+                        >
+                          {order.orderNumber}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 text-smoke-light">
+                        {order.customer?.name ||
+                          order.shippingAddress.fullName ||
+                          "Guest customer"}
+                      </td>
+                      <td className="px-4 py-3 text-smoke-light">
+                        Rs. {order.total.toLocaleString("en-PK")}
+                      </td>
+                      <td className="px-4 py-3 text-smoke-light">
+                        {order.status}
+                      </td>
+                      <td className="px-4 py-3 text-smoke-light">
+                        {new Date(order.createdAt).toLocaleTimeString("en-PK", {
+                          timeZone: "Asia/Karachi",
+                          hour: "numeric",
+                          minute: "2-digit",
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {ordersPagination.pages > 1 && (
+              <div className="flex items-center justify-between mt-4 text-sm">
+                <span className="text-smoke-light">
+                  Page {ordersPagination.page} of {ordersPagination.pages}
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={ordersPagination.page <= 1 || ordersLoading}
+                    onClick={() =>
+                      setOrdersPagination((current) => ({
+                        ...current,
+                        page: current.page - 1,
+                      }))
+                    }
+                    className="px-3 py-2 border border-brass/30 text-ivory rounded enabled:hover:border-brass disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      ordersPagination.page >= ordersPagination.pages ||
+                      ordersLoading
+                    }
+                    onClick={() =>
+                      setOrdersPagination((current) => ({
+                        ...current,
+                        page: current.page + 1,
+                      }))
+                    }
+                    className="px-3 py-2 border border-brass/30 text-ivory rounded enabled:hover:border-brass disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
       <div className="bg-smoke/20 border border-smoke/40 rounded p-6 mb-8">
         <div className="flex items-center justify-between gap-4 mb-4">

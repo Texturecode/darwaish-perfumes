@@ -10,8 +10,6 @@ export async function GET(request: NextRequest) {
     const auth = await requireAuth();
     if (auth.error) return auth.response;
 
-    await connectDB();
-
     const searchParams = request.nextUrl.searchParams;
     const isAdmin = auth.user?.role === "admin";
     const page = parseInt(searchParams.get("page") || "1");
@@ -27,6 +25,41 @@ export async function GET(request: NextRequest) {
       // Admin can filter by status
       query.status = searchParams.get("status");
     }
+
+    const date = searchParams.get("date");
+    if (date) {
+      const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+      if (!dateParts) {
+        return NextResponse.json(
+          { error: "Invalid date. Use YYYY-MM-DD." },
+          { status: 400 }
+        );
+      }
+
+      const [, yearString, monthString, dayString] = dateParts;
+      const year = Number(yearString);
+      const month = Number(monthString);
+      const day = Number(dayString);
+      const utcDate = new Date(Date.UTC(year, month - 1, day));
+
+      if (
+        utcDate.getUTCFullYear() !== year ||
+        utcDate.getUTCMonth() !== month - 1 ||
+        utcDate.getUTCDate() !== day
+      ) {
+        return NextResponse.json(
+          { error: "Invalid calendar date." },
+          { status: 400 }
+        );
+      }
+
+      const pakistanOffsetMs = 5 * 60 * 60 * 1000;
+      const startOfDay = new Date(utcDate.getTime() - pakistanOffsetMs);
+      const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000);
+      query.createdAt = { $gte: startOfDay, $lt: endOfDay };
+    }
+
+    await connectDB();
 
     const [orders, total] = await Promise.all([
       Order.find(query)
