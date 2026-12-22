@@ -12,3 +12,5 @@ export type { IUser, UserRole } from "./User";
 
 export { default as HomeSlider } from "./HomeSlider";
 export type { IHomeSlider } from "./HomeSlider";
+
+export { default as Cart } from "./Cart"

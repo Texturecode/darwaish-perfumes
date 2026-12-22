@@ -112,6 +112,7 @@ export default function AdminDashboard() {
         });
         const data = await response.json();
 
+        console.log({ data })
         if (!response.ok || !data.success) {
           throw new Error(
             `${data.error || "Failed to fetch orders"} (HTTP ${response.status})`

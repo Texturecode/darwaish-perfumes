@@ -1,10 +1,8 @@
 import { connectDB } from "@/config/mongodb";
-import Order from "@/models/Order";
-import User from "@/models/User";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/utils/api-auth";
 import { Types } from "mongoose";
-import Cart from "@/models/Cart";
+import { Cart, Order } from "@/models";
 
 export async function GET(request: NextRequest) {
   try {
