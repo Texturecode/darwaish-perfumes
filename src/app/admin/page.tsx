@@ -107,12 +107,15 @@ export default function AdminDashboard() {
           limit: "20",
         });
         const response = await fetch(`/api/orders?${params.toString()}`, {
+          credentials: "include",
           signal: controller.signal,
         });
         const data = await response.json();
 
         if (!response.ok || !data.success) {
-          throw new Error(data.error || "Failed to fetch orders");
+          throw new Error(
+            `${data.error || "Failed to fetch orders"} (HTTP ${response.status})`
+          );
         }
 
         setOrders(data.data);
@@ -120,7 +123,11 @@ export default function AdminDashboard() {
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return;
         console.error("Failed to fetch dashboard orders:", error);
-        setOrdersError("Failed to fetch orders for this date.");
+        setOrdersError(
+          error instanceof Error
+            ? error.message
+            : "Failed to fetch orders for this date."
+        );
       } finally {
         if (!controller.signal.aborted) {
           setOrdersLoading(false);

@@ -81,12 +81,15 @@ export async function PUT(
 
     await connectDB();
 
+    const updateData = {
+      ...(status && { status }),
+      ...(paymentStatus && { paymentStatus }),
+      ...(status === "Delivered" && { paymentStatus: "Paid" }),
+    };
+
     const order = await Order.findByIdAndUpdate(
       id,
-      {
-        ...(status && { status }),
-        ...(paymentStatus && { paymentStatus }),
-      },
+      updateData,
       { new: true, runValidators: true }
     )
       .populate("customer", "name email phone")

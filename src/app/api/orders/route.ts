@@ -1,7 +1,8 @@
 import { connectDB } from "@/config/mongodb";
 import Order from "@/models/Order";
+import User from "@/models/User";
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth, requireAdmin } from "@/utils/api-auth";
+import { requireAuth } from "@/utils/api-auth";
 import { Types } from "mongoose";
 import Cart from "@/models/Cart";
 

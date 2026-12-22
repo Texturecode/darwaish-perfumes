@@ -61,12 +61,15 @@ export default function AdminOrders() {
           limit: "20",
         });
         const response = await fetch(`/api/orders?${params.toString()}`, {
+          credentials: "include",
           signal: controller.signal,
         });
         const data = await response.json();
 
         if (!response.ok || !data.success) {
-          throw new Error(data.error || "Failed to fetch orders");
+          throw new Error(
+            `${data.error || "Failed to fetch orders"} (HTTP ${response.status})`
+          );
         }
 
         setOrders(data.data);
@@ -76,7 +79,9 @@ export default function AdminOrders() {
           return;
         }
         console.error("Failed to fetch orders:", fetchError);
-        setError("Failed to fetch orders");
+        setError(
+          fetchError instanceof Error ? fetchError.message : "Failed to fetch orders"
+        );
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -110,7 +115,13 @@ export default function AdminOrders() {
 
       setOrders((currentOrders) =>
         currentOrders.map((order) =>
-          order._id === orderId ? { ...order, status: data.data.status } : order
+          order._id === orderId
+            ? {
+                ...order,
+                status: data.data.status,
+                paymentStatus: data.data.paymentStatus,
+              }
+            : order
         )
       );
     } catch (updateError) {
